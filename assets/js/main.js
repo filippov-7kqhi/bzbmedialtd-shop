@@ -1,0 +1,100 @@
+(function () {
+  'use strict';
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Mobile menu */
+  var toggle = document.getElementById('menu-toggle');
+  var menu = document.getElementById('mobile-menu');
+
+  function setMenu(open) {
+    if (!toggle || !menu) return;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    menu.classList.toggle('hidden', !open);
+    var openIcon = toggle.querySelector('[data-icon="open"]');
+    var closeIcon = toggle.querySelector('[data-icon="close"]');
+    if (openIcon) openIcon.classList.toggle('hidden', open);
+    if (closeIcon) closeIcon.classList.toggle('hidden', !open);
+  }
+
+  if (toggle && menu) {
+    toggle.addEventListener('click', function () {
+      setMenu(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setMenu(false);
+        toggle.focus();
+      }
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth >= 768) setMenu(false);
+    });
+  }
+
+  /* Smooth scroll for in-page links */
+  document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      var id = link.getAttribute('href');
+      if (id.length < 2) return;
+      var target = document.querySelector(id);
+      if (!target) return;
+      e.preventDefault();
+      setMenu(false);
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+      if (history.replaceState) history.replaceState(null, '', id);
+    });
+  });
+
+  /* Legal modals */
+  var lastTrigger = null;
+
+  document.querySelectorAll('[data-modal-open]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var dialog = document.getElementById(btn.getAttribute('data-modal-open'));
+      if (!dialog || typeof dialog.showModal !== 'function') return;
+      lastTrigger = btn;
+      dialog.showModal();
+      document.body.classList.add('modal-open');
+    });
+  });
+
+  document.querySelectorAll('dialog.legal-modal').forEach(function (dialog) {
+    dialog.querySelectorAll('[data-modal-close]').forEach(function (btn) {
+      btn.addEventListener('click', function () { dialog.close(); });
+    });
+    dialog.addEventListener('click', function (e) {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', function () {
+      document.body.classList.remove('modal-open');
+      if (lastTrigger) lastTrigger.focus();
+    });
+  });
+
+  /* Copy postal address */
+  var copyBtn = document.getElementById('copy-address');
+  var copyStatus = document.getElementById('copy-status');
+  if (copyBtn && copyStatus) {
+    copyBtn.addEventListener('click', function () {
+      var text = copyBtn.getAttribute('data-address');
+      function done(ok) {
+        copyStatus.textContent = ok
+          ? 'Address copied.'
+          : 'Copying did not work. Please select the address and copy it.';
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      } else {
+        done(false);
+      }
+    });
+  }
+
+  /* Current year */
+  var year = document.getElementById('year');
+  if (year) year.textContent = String(new Date().getFullYear());
+})();
